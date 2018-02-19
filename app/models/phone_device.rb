@@ -1,0 +1,2 @@
+class PhoneDevice < Device
+end

@@ -1,0 +1,2 @@
+class WirelessDevice < Device
+end

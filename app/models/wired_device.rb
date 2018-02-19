@@ -1,0 +1,2 @@
+class WiredDevice < Device
+end

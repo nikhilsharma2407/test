@@ -1,32 +1,140 @@
 class TopologyController < ApplicationController
+  before_action :setup_network
+
   def index
-  respond_to do |format|
-    format.html {
-      render
-    }
-    format.json {
-      render json: {
-          nodes: [
-            {id: 1, label: "A"},
-            {id: 2, label: "B"},
-            {id: 3, label: "C"},
-            {id: 4, label: "D"},
-            {id: 5, label: "E"},
-            {id: 6, label: "F"},
-            {id: 7, label: "G"},
-            {id: 8, label: "H"},
-          ],
-          edges: [
-            {nodes: [1, 2], label: "one"},
-            {nodes: [1, 5], label: "two"},
-            {nodes: [2, 3], label: "three"},
-            {nodes: [2, 4], label: "four"},
-            {nodes: [2, 6], label: "five"},
-            {nodes: [3, 7], label: "six"},
-            {nodes: [3, 8], label: "seven"},
-          ],
+    devices = @network.searched_devices(search: params[:search]).map do |device|
+      {
+        id: device.id,
+        label: device.label,
+        type: device.type,
+        status: device.status,
+      }
+    end
+
+    non_network_lldp = @network.non_network_lldp.map do |lldp_data_unit|
+      {
+        id: "L#{lldp_data_unit.id}",
+        label: lldp_data_unit.lldp_json["label"],
+        type: "NonMerakiDevice",
+      }
+    end
+
+    uplinks = @network.uplinks.map do |uplink|
+      {
+        id: "U:#{uplink}",
+        label: uplink,
+        type: "WanUplin",
+      }
+    end
+
+    uplink_edges = []
+    uplinks = @network.uplinks
+    @network.searched_devices(search: params[:search]).each do |device|
+      if (uplinks.include?(device.uplink))
+        uplink_edges << {
+          source: device.id,
+          target: "U:#{device.uplink}",
+          label: device.uplink,
+        }
+      end
+    end
+
+    network_lldp_edges = @network.network_lldp.map do |lldp_data_unit|
+      {
+        source: lldp_data_unit.device.id,
+        target: lldp_data_unit.sender.id,
+        label: lldp_data_unit.lldp_json["label"],
+      }
+    end
+
+    non_network_lldp_edges = @network.non_network_lldp.map do |lldp_data_unit|
+      {
+        source: lldp_data_unit.device.id,
+        target: "L#{lldp_data_unit.id}",
+        label: lldp_data_unit.lldp_json["label"],
+      }
+    end
+
+    @edges = (uplink_edges + network_lldp_edges + non_network_lldp_edges).to_json
+    @nodes = (devices + non_network_lldp + uplinks).to_json
+  end
+
+  def nodes
+    devices = @network.searched_devices(search: params[:search]).map do |device|
+      {
+        id: device.id,
+        label: device.label,
+        type: device.type,
+        status: device.status,
+      }
+    end
+
+    non_network_lldp = @network.non_network_lldp.map do |lldp_data_unit|
+      {
+        id: "L#{lldp_data_unit.id}",
+        label: lldp_data_unit.lldp_json["label"],
+        type: "NonMerakiDevice",
+      }
+    end
+
+    uplinks = @network.uplinks.map do |uplink|
+      {
+        id: "U:#{uplink}",
+        label: uplink,
+        type: "WanUplin",
+      }
+    end
+
+    respond_to do |format|
+      format.json {
+        render json: {
+          nodes: devices + non_network_lldp + uplinks
         }
       }
     end
+  end
+
+  def edges
+    uplink_edges = []
+    uplinks = @network.uplinks
+    @network.searched_devices(search: params[:search]).each do |device|
+      if (uplinks.include?(device.uplink))
+        uplink_edges << {
+          source: device.id,
+          target: "U:#{device.uplink}",
+          label: device.uplink,
+        }
+      end
+    end
+
+    network_lldp_edges = @network.network_lldp.map do |lldp_data_unit|
+      {
+        source: lldp_data_unit.device.id,
+        target: lldp_data_unit.sender.id,
+        label: lldp_data_unit.lldp_json["label"],
+      }
+    end
+
+    non_network_lldp_edges = @network.non_network_lldp.map do |lldp_data_unit|
+      {
+        source: lldp_data_unit.device.id,
+        target: "L#{lldp_data_unit.id}",
+        label: lldp_data_unit.lldp_json["label"],
+      }
+    end
+
+    respond_to do |format|
+      format.json {
+        render json: {
+          edges: uplink_edges + network_lldp_edges + non_network_lldp_edges
+        }
+      }
+    end
+  end
+
+  private
+
+  def setup_network
+    @network = Network.find_by!(id: params[:_network_id])
   end
 end

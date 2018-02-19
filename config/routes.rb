@@ -1,5 +1,7 @@
 Rails.application.routes.draw do
-  get 'topology/index'
+  get 'networks/:_network_id/topology', to: "topology#index"
+  get 'networks/:_network_id/topology/nodes', to: "topology#nodes"
+  get 'networks/:_network_id/topology/edges', to: "topology#edges"
 
-  # For details on the DSL available within this file, see http://guides.rubyonrails.org/routing.html
+  root 'welcome#index'
 end

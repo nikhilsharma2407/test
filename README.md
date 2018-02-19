@@ -1,24 +1,28 @@
-# README
+# Topology front end code review
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+## Terminology
+- Device: Meraki networking hardware such as a router, switch, access point, phone or camera.
+- non-Meraki Device: Networking hardware built by another vendor such as (classic-Cisco, HP, Aruba, Linksys, Netgear, ...)
+- Network: Collection of networking hardware (usually at a single site). This collection allows IT admins to monitor and configure behavior across the whole network.
 
-Things you may want to cover:
+## Running the code
 
-* Ruby version
+### EC2
 
-* System dependencies
+We will provide you with ssh information and a link to an Amazon EC2 instance which has the application running. The Rails application is running out of `/home/ubuntu/topology_problem`.
 
-* Configuration
+Some helpful aliases are:
+- `sqld` open psql in the development environment
+- `sqlt` open psql in the test environment
+- `cdr`: go to the Rails directory
+- `tailr`: tail the Rails logs
 
-* Database creation
 
-* Database initialization
+### locally
+- `bundle install`
+- `bin/rails db:reset`
+- `bin/rails server`
 
-* How to run the test suite
+Note: if you make changes to `seeds.rb`, you need to run `bin/rails db:reset` and
+restart your server.
 
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
