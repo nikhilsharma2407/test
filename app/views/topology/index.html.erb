@@ -1,0 +1,41 @@
+<select id="networkSelector">
+<%- Network.all.each do |network| %>
+  <option value="<%= network.id %>"><%= network.label %></option>
+<%- end %>
+</select>
+
+<h1><%= @network.label %> Topology</h1>
+<div id="App" style="height: 100vh; width: 100vw;"></div>
+
+<%= javascript_include_tag "topology" %>
+
+<script type="text/javascript">
+  document.querySelector("#networkSelector").value = <%= @network.id.to_s %>;
+  document.querySelector("#networkSelector").addEventListener("change", function(e) {
+    window.location.href = "/networks/" + e.target.value + "/topology";
+  });
+
+  document.querySelector("#networkSelector").addEventListener("change", function(e) {
+    e.preventDefault();
+    const input = document.querySelector("#search input[name='search']");
+    const value = input.value;
+    const data = {};
+
+    $.get(`/networks/<%= @network.id %>/topology/nodes.json?search=${value}`, (d) => {
+      data.nodes = d.nodes;
+    });
+    $.get(`/networks/<%= @network.id %>/topology/edges.json?search=${value}`, (d) => {
+      data.edges = d.edges;
+    });
+
+    window.initTopology(<%= @network.id.to_s %>, data);
+  });
+
+  document.addEventListener("DOMContentLoaded", function() {
+    const data = {
+      nodes: <%= @nodes.html_safe %>,
+      edges: <%= @edges.html_safe %>,
+    };
+    window.initTopology(<%= @network.id.to_s %>, data);
+  });
+</script>
