@@ -12,9 +12,28 @@
 <script type="text/javascript">
   document.querySelector("#networkSelector").value = <%= @network.id.to_s %>;
   document.querySelector("#networkSelector").addEventListener("change", function(e) {
+    // REVIEW: Minor - Consider URL encoding (encodeURIComponent) the `e.target.value` 
+    // to prevent path manipulation if format ever changes to use special characters.
+    // Fix: Use encodeURIComponent: window.location.href = "/networks/" + encodeURIComponent(e.target.value) + "/topology";
     window.location.href = "/networks/" + e.target.value + "/topology";
   });
 
+  // REVIEW: This second change listener contains multiple severe bugs and should be removed/rewritten:
+  // 1. Dead Code (Race Condition): The listener above already triggered a page navigation.
+  // 2. Fatal Error: The element "#search input[name='search']" does not exist in this template, so input.value will throw a TypeError.
+  // 3. Security (XSS): The `value` parameter is injected into the URL without being encoded.
+  // 4. Broken Async Logic: initTopology is called synchronously and will run before the $.get requests return, meaning data.nodes and data.edges will be undefined.
+  // Fix: Remove this entire event listener block, or if search functionality is needed:
+  // 1. Add the search input element to the template
+  // 2. Use a different event (not "change" on networkSelector)
+  // 3. Use encodeURIComponent on the value parameter
+  // 4. Use Promise.all to wait for both $.get requests before calling initTopology:
+  // Promise.all([
+  //   $.get(`/networks/<%= @network.id %>/topology/nodes.json?search=${encodeURIComponent(value)}`),
+  //   $.get(`/networks/<%= @network.id %>/topology/edges.json?search=${encodeURIComponent(value)}`)
+  // ]).then(([nodesResp, edgesResp]) => {
+  //   window.initTopology(<%= @network.id.to_s %>, { nodes: nodesResp.nodes, edges: edgesResp.edges });
+  // });
   document.querySelector("#networkSelector").addEventListener("change", function(e) {
     e.preventDefault();
     const input = document.querySelector("#search input[name='search']");
@@ -31,9 +50,23 @@
     window.initTopology(<%= @network.id.to_s %>, data);
   });
 
+  // REVIEW: BUG - By the time this inline <script> block executes, the DOMContentLoaded 
+  // event has already fired. The callback inside will never be invoked, meaning the topology 
+  // will be completely blank on initial page load. You can call initTopology directly without the wrapper.
+  // Fix: Remove the DOMContentLoaded wrapper and call initTopology directly:
+  // const data = {
+  //   nodes: <%= json_escape(@nodes) %>,
+  //   edges: <%= json_escape(@edges) %>,
+  // };
+  // window.initTopology(<%= @network.id.to_s %>, data);
   document.addEventListener("DOMContentLoaded", function() {
     const data = {
+      // REVIEW: SECURITY - Using `.html_safe` on data directly exposes us to XSS 
+      // if any device labels or statuses contain user input like `</script>`. 
+      // Protect this by using `<%= json_escape(@nodes) %>` instead.
+      // Fix: Replace .html_safe with json_escape: nodes: <%= json_escape(@nodes) %>,
       nodes: <%= @nodes.html_safe %>,
+      // Fix: Replace .html_safe with json_escape: edges: <%= json_escape(@edges) %>,
       edges: <%= @edges.html_safe %>,
     };
     window.initTopology(<%= @network.id.to_s %>, data);
